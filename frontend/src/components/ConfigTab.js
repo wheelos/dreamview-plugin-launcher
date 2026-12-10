@@ -1,6 +1,7 @@
 import React from 'react';
 import { useConf, useLauncher } from '../hooks';
 import { targetLabel } from '../conf';
+import runtime from '../runtime';
 import ConfigEditor from './ConfigEditor';
 import Modal from './Modal';
 
@@ -32,21 +33,58 @@ function ConfigListItem({ info, active, isActive, onSelect }) {
   );
 }
 
-function NewConfigDialog({ sources, busy, onCreate, onCancel }) {
+function NewConfigDialog({ sources, currentHost, otherHosts, busy, onCreate, onCancel }) {
   const [name, setName] = React.useState('');
   const [source, setSource] = React.useState('blank');
   const [text, setText] = React.useState('');
+  const [remote, setRemote] = React.useState([]);
+  const [err, setErr] = React.useState('');
   const valid = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(name);
+
+  // Offer configs from other machines as copy sources (cross-machine copy).
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const rs = [];
+      for (const h of otherHosts) {
+        try {
+          const l = await runtime.confCall('conf.list', { host: h });
+          [l.deployment, ...(l.configs || [])].forEach((c) => {
+            if (c && c.exists) rs.push({ host: h, target: c.target, label: `${h} / ${targetLabel(c.target)}` });
+          });
+        } catch (e) { /* host unreachable: skip */ }
+      }
+      if (!cancelled) setRemote(rs);
+    })();
+    return () => { cancelled = true; };
+  }, [otherHosts.join(',')]);
+
+  const create = async () => {
+    setErr('');
+    if (source.startsWith('remote:')) {
+      const rs = remote[Number(source.slice(7))];
+      if (!rs) return;
+      try {
+        const doc = await runtime.confCall('conf.get', { host: rs.host, target: rs.target });
+        onCreate(name, 'text', doc.text);
+      } catch (e) {
+        setErr(`Cannot read ${rs.label}: ${e.message}`);
+      }
+    } else {
+      onCreate(name, source, text);
+    }
+  };
+
   return (
     <Modal
       title="New config"
-      subtitle="A named LaunchConf kept beside the deployment"
+      subtitle={`A named LaunchConf on ${currentHost}`}
       onClose={onCancel}
       footer={(
         <React.Fragment>
           <button type="button" className="launcher-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
           <button type="button" className="launcher-primary" disabled={!valid || busy}
-            onClick={() => onCreate(name, source, text)}>
+            onClick={create}>
             {busy ? 'Creating…' : 'Create config'}
           </button>
         </React.Fragment>
@@ -63,6 +101,11 @@ function NewConfigDialog({ sources, busy, onCreate, onCancel }) {
         <select className="launcher-input" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="blank">Blank template</option>
           {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          {remote.length > 0 && (
+            <optgroup label="Other machines">
+              {remote.map((rs, i) => <option key={`r${i}`} value={`remote:${i}`}>{rs.label}</option>)}
+            </optgroup>
+          )}
           <option value="text">Paste text proto</option>
         </select>
       </label>
@@ -74,6 +117,7 @@ function NewConfigDialog({ sources, busy, onCreate, onCancel }) {
             placeholder={'hosts { key: "localhost" value { match: "localhost" } }\nmodules { name: "Transform" ... }'} />
         </label>
       )}
+      {err && <div className="launcher-field-error">{err}</div>}
     </Modal>
   );
 }
@@ -98,9 +142,20 @@ export default function ConfigTab() {
 
   const list = snap.list;
   const sources = [];
-  if (list && list.deployment.exists) sources.push({ value: 'deployment', label: 'Copy of active conf (launch.pb.txt)' });
+  const activeTarget = (list && list.active) || 'deployment';
+  const activeInfo = activeTarget === 'deployment'
+    ? (list && list.deployment)
+    : (list ? (list.configs || []).find((c) => c.target === activeTarget) : null);
+  if (activeInfo && activeInfo.exists) {
+    sources.push({ value: activeTarget, label: `Copy of active (${targetLabel(activeTarget)})` });
+  }
+  if (list && list.deployment.exists && activeTarget !== 'deployment') {
+    sources.push({ value: 'deployment', label: `Copy of ${targetLabel('deployment')}` });
+  }
   (list ? list.configs : []).forEach((c) => {
-    if (c.exists) sources.push({ value: c.target, label: `Copy of ${targetLabel(c.target)}` });
+    if (c.exists && c.target !== activeTarget) {
+      sources.push({ value: c.target, label: `Copy of ${targetLabel(c.target)}` });
+    }
   });
 
   return (
@@ -161,6 +216,8 @@ export default function ConfigTab() {
       {creating && (
         <NewConfigDialog
           sources={sources}
+          currentHost={snap.host}
+          otherHosts={hostOptions.filter((h) => h !== snap.host)}
           busy={snap.busy}
           onCreate={async (name, source, text) => {
             const doc = await store.createConfig(name, source, text);

@@ -3,7 +3,7 @@
   "pluginApiVersion": "1.0",
   "id": "wheelos.launcher",
   "name": "Launcher",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Start, stop, restart and monitor modules across hosts; edit the launch conf (hosts, modules, every field) with validation",
   "frontend": {
     "loader": "module-federation",
