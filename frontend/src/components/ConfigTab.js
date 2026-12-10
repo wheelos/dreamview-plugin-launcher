@@ -50,7 +50,10 @@ function NewConfigDialog({ sources, currentHost, otherHosts, busy, onCreate, onC
         try {
           const l = await runtime.confCall('conf.list', { host: h });
           [l.deployment, ...(l.configs || [])].forEach((c) => {
-            if (c && c.exists) rs.push({ host: h, target: c.target, label: `${h} / ${targetLabel(c.target)}` });
+            if (c && c.exists) {
+              const active = c.target === l.active ? ' (active)' : '';
+              rs.push({ host: h, target: c.target, label: `${h} / ${targetLabel(c.target)}${active}` });
+            }
           });
         } catch (e) { /* host unreachable: skip */ }
       }
@@ -131,6 +134,9 @@ export default function ConfigTab() {
   const [snap, store] = useConf();
   const [runtimeSnap] = useLauncher();
   const [creating, setCreating] = React.useState(false);
+  const [filter, setFilter] = React.useState('');
+  const matchFilter = (label) => !filter
+    || label.toLowerCase().includes(filter.trim().toLowerCase());
 
   // Host list = auto-discovered hosts (online if publishing) merged with hosts
   // declared in the loaded conf (shown offline until they announce). No manual
@@ -186,13 +192,18 @@ export default function ConfigTab() {
           </div>
         </div>
         <div className="launcher-config-list">
+          <input type="text" className="launcher-input launcher-config-search"
+            placeholder="Search configs…" value={filter}
+            onChange={(e) => setFilter(e.target.value)} aria-label="Search configs" />
           {snap.loading && !list && <div className="launcher-empty">Loading…</div>}
           {list && (
             <React.Fragment>
-              <ConfigListItem info={list.deployment} active={snap.target === 'deployment'}
-                isActive={list.active === 'deployment'}
-                onSelect={(t) => store.select(t)} />
-              {(list.configs || []).map((c) => (
+              {matchFilter(targetLabel('deployment')) && (
+                <ConfigListItem info={list.deployment} active={snap.target === 'deployment'}
+                  isActive={list.active === 'deployment'}
+                  onSelect={(t) => store.select(t)} />
+              )}
+              {(list.configs || []).filter((c) => matchFilter(targetLabel(c.target))).map((c) => (
                 <ConfigListItem key={c.target} info={c} active={snap.target === c.target}
                   isActive={list.active === c.target}
                   onSelect={(t) => store.select(t)} />

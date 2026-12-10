@@ -277,6 +277,7 @@
 .launcher-config-side-actions { display: flex; gap: 8px; margin-top: 10px; }
 .launcher-config-side-actions .launcher-secondary, .launcher-config-side-actions .launcher-primary { flex: 1; }
 .launcher-config-list { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }
+.launcher-config-search { margin-bottom: 8px; }
 .launcher-config-item {
   display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
   padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent;
