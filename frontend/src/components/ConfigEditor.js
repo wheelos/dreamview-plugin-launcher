@@ -144,6 +144,7 @@ export default function ConfigEditor({ snap, store }) {
   const hostKeys = (draft.hosts || []).map((h) => h.key).filter(Boolean);
   const isDeployment = snap.target === 'deployment';
   const configName = isDeployment ? null : snap.target.replace(/^config:/, '');
+  const isActive = Boolean(snap.list && snap.list.active === snap.target);
   const moduleIssues = (index) => (issues || []).filter((i) =>
     (i.path || '').startsWith(`modules[${index}]`));
 
@@ -189,7 +190,7 @@ export default function ConfigEditor({ snap, store }) {
     <div className="launcher-config-editor">
       <div className="launcher-config-bar">
         <div className="launcher-title">
-          <span>{targetLabel(snap.target)}{isDeployment && <span className="launcher-badge active">Active</span>}</span>
+          <span>{targetLabel(snap.target)}{isActive && <span className="launcher-badge active">Active</span>}</span>
           <small className="mono">{doc ? doc.path : ''}</small>
         </div>
         <span className={`launcher-save-state ${dirty ? 'dirty' : 'saved'}`} aria-live="polite">
@@ -306,14 +307,16 @@ export default function ConfigEditor({ snap, store }) {
       </section>
 
       <div className="launcher-config-foot">
+        {!isActive && (
+          <button type="button" className="launcher-primary small"
+            onClick={() => setConfirm({ kind: 'activate', target: snap.target })}>
+            Activate
+          </button>
+        )}
         {!isDeployment && (
           <React.Fragment>
             <button type="button" className="launcher-secondary small" onClick={() => setRenaming(configName)}>
               Rename
-            </button>
-            <button type="button" className="launcher-secondary small"
-              onClick={() => setConfirm({ kind: 'activate', name: configName })}>
-              Activate
             </button>
             <button type="button" className="launcher-danger small"
               onClick={() => setConfirm({ kind: 'delete-config', name: configName })}>
@@ -322,8 +325,8 @@ export default function ConfigEditor({ snap, store }) {
           </React.Fragment>
         )}
         <span className="launcher-hint">
-          {isDeployment
-            ? 'The active conf on this machine. Saving reloads the supervisor.'
+          {isActive
+            ? 'The active conf on this machine; the supervisor follows it. Saving reloads it.'
             : 'Inactive until you activate it.'}
         </span>
       </div>
@@ -365,11 +368,11 @@ export default function ConfigEditor({ snap, store }) {
       )}
       {confirm && confirm.kind === 'activate' && (
         <ConfirmDialog
-          title={`Activate "${confirm.name}"?`}
-          message={`This makes it the active conf on ${snap.host}: it overwrites launch.pb.txt and the supervisor reloads it. Added/removed modules take effect; running modules keep running until restarted.`}
+          title={`Activate ${targetLabel(confirm.target)}?`}
+          message={`The supervisor on ${snap.host} will follow this config. Added/removed modules take effect; running modules keep running until restarted.`}
           confirmLabel="Activate"
           busy={busy}
-          onConfirm={async () => { await store.activateConfig(confirm.name); setConfirm(null); }}
+          onConfirm={async () => { await store.activate(confirm.target); setConfirm(null); }}
           onCancel={() => setConfirm(null)}
         />
       )}

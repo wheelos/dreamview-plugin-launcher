@@ -21,6 +21,7 @@ export function emptyModule(hostKeys) {
     channel_remap: [],
     host: (hostKeys && hostKeys[0]) || '',
     autostart: true,
+    enabled: true,
     health: { enabled: false, channel: '', min_frequency: 0, timeout_sec: 30 },
     restart: { enabled: false, delay_sec: 2, max_restarts: 3, window_sec: 60 },
   };
@@ -309,21 +310,24 @@ class ConfStore {
   }
 
   // Make a named config the active one (overwrite launch.pb.txt on this host).
-  async activateConfig(name) {
+  async activate(target) {
     this.set({ busy: true, error: null, notice: null });
     try {
-      const doc = await runtime.confCall('conf.create', {
-        host: this.state.host, target: 'deployment', source: `config:${name}`,
-      });
-      this.set({ busy: false, notice: `Activated "${name}" on ${this.state.host}. The supervisor reloads it.` });
+      const result = await runtime.confCall('conf.activate',
+        { host: this.state.host, target });
+      this.set({ busy: false, notice: `Activated ${targetLabel(target)} on ${this.state.host}. The supervisor now follows it.` });
       await this.refreshList();
-      await this.load('deployment');
+      await this.load(target);
       runtime.refresh();
-      return doc;
+      return result;
     } catch (e) {
       this._error(e);
       return null;
     }
+  }
+
+  async activateConfig(name) {
+    return this.activate(`config:${name}`);
   }
 
   // Create the deployment file when it does not exist yet.

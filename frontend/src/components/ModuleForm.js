@@ -163,6 +163,7 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
       channel_remap: form.channel_remap.map((r) => r.trim()).filter(Boolean),
       host: form.host,
       autostart: !!form.autostart,
+      enabled: form.enabled !== false,
       health: {
         enabled: !!form.health.enabled,
         channel: form.health.channel.trim(),
@@ -271,6 +272,18 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
               <span className="launcher-switch-thumb" aria-hidden="true" />
             </button>
             <span className="launcher-hint">Start automatically when the supervisor boots.</span>
+          </label>
+          <label className="launcher-field launcher-field-check">
+            <span className="launcher-label">Enabled</span>
+            <button
+              type="button"
+              className={`launcher-switch ${form.enabled !== false ? 'on' : 'off'}`}
+              aria-pressed={form.enabled !== false}
+              onClick={() => set({ enabled: !(form.enabled !== false) })}
+            >
+              <span className="launcher-switch-thumb" aria-hidden="true" />
+            </button>
+            <span className="launcher-hint">Disabled modules are defined but never run.</span>
           </label>
         </div>
 

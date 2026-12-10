@@ -41,6 +41,7 @@ CONF_METHODS = {
     "conf.rename": "conf.rename",
     "conf.validate": "conf.validate",
     "conf.parse": "conf.parse",
+    "conf.activate": "conf.activate",
 }
 MODULE_ACTIONS = {
     "module.start": "start",

@@ -10,7 +10,7 @@ function statusTone(info) {
   return 'ok';
 }
 
-function ConfigListItem({ info, active, onSelect }) {
+function ConfigListItem({ info, active, isActive, onSelect }) {
   const tone = statusTone(info);
   return (
     <button type="button" className={`launcher-config-item ${active ? 'active' : ''} tone-${tone}`}
@@ -19,7 +19,7 @@ function ConfigListItem({ info, active, onSelect }) {
       <span className="launcher-config-item-body">
         <span className="launcher-config-item-name">
           {targetLabel(info.target)}
-          {info.target === 'deployment' && <span className="launcher-badge active">Active</span>}
+          {isActive && <span className="launcher-badge active">Active</span>}
         </span>
         <span className="launcher-config-item-meta">
           {info.exists
@@ -131,9 +131,11 @@ export default function ConfigTab() {
           {list && (
             <React.Fragment>
               <ConfigListItem info={list.deployment} active={snap.target === 'deployment'}
+                isActive={list.active === 'deployment'}
                 onSelect={(t) => store.select(t)} />
               {(list.configs || []).map((c) => (
                 <ConfigListItem key={c.target} info={c} active={snap.target === c.target}
+                  isActive={list.active === c.target}
                   onSelect={(t) => store.select(t)} />
               ))}
             </React.Fragment>
