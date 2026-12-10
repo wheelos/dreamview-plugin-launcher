@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+RUNFILES="/apollo/bazel-bin/modules/dreamview/plugins/launcher/launcher_plugin_runtime.runfiles/_main"
+test -f "${RUNFILES}/cyber/python/internal/_cyber_wrapper.so" || {
+  echo "Launcher plugin backend not built; run: bash apollo.sh build_opt_gpu dreamview/plugins/launcher dreamview" >&2
+  exit 1
+}
+export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+export PYTHONPATH="${RUNFILES}/external/protobuf~/python:${RUNFILES}:${RUNFILES}/cyber/python/internal"
+exec /usr/bin/python3 -S -B "${PLUGIN_ROOT}/backend/service/launcher_plugin.py" "$@"

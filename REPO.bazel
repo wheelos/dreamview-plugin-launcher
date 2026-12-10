@@ -1,0 +1,3 @@
+# Marks this directory as a Bazel repository boundary for local_repository /
+# http_archive. The plugin is source-only; build artifacts (frontend/dist) are
+# produced by npm and never committed.

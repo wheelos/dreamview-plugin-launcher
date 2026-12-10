@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.0",
+  "pluginApiVersion": "1.0",
+  "id": "wheelos.launcher",
+  "name": "Launcher",
+  "version": "0.4.4",
+  "description": "Start, stop and monitor modules across hosts; configure boot autostart",
+  "frontend": {
+    "loader": "module-federation",
+    "remoteEntry": "frontend/dist/remoteEntry.js",
+    "remoteName": "launcherPlugin",
+    "entryModule": "./Plugin"
+  },
+  "contributes": {
+    "workspaces": [
+      {
+        "id": "launcher",
+        "title": "Launcher",
+        "description": "Module control beside the live map",
+        "icon": "frontend/assets/launcher.svg",
+        "route": "/workspace/launcher",
+        "module": "./Workspace",
+        "order": 70,
+        "requiresBackend": true,
+        "availabilityPolicy": "disable-when-unavailable",
+        "slots": [
+          "bottomDock",
+          "statusBar"
+        ]
+      }
+    ],
+    "apps": [
+      {
+        "id": "module-manager",
+        "title": "Module Manager",
+        "description": "Module overview across hosts, startup and boot autostart",
+        "icon": "frontend/assets/launcher.svg",
+        "route": "/apps/module-manager",
+        "module": "./ModuleManager",
+        "order": 71,
+        "requiresBackend": true,
+        "availabilityPolicy": "disable-when-unavailable"
+      }
+    ],
+    "services": [
+      {
+        "id": "launcher-service",
+        "rpcNamespace": "launcher",
+        "events": [
+          "launcher.status"
+        ]
+      }
+    ]
+  },
+  "backend": {
+    "mode": "process",
+    "command": "bash ${pluginRoot}/backend/bin/launcher_plugin --runtime-config=${runtimeConfig}",
+    "workingDirectory": "${logDir}",
+    "config": "conf/plugin_config.json",
+    "restartPolicy": "on-failure",
+    "maxRestarts": 2,
+    "startupTimeoutMs": 15000,
+    "stopTimeoutMs": 6000,
+    "healthCheck": {
+      "method": "system.health",
+      "intervalMs": 2000,
+      "failureThreshold": 3
+    }
+  }
+}
