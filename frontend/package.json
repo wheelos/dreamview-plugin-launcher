@@ -1,6 +1,6 @@
 {
   "name": "@wheelos/dreamview-plugin-launcher",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "build": "node build.js",
@@ -9,5 +9,14 @@
   "peerDependencies": {
     "react": "16.14.0",
     "react-dom": "16.14.0"
+  },
+  "devDependencies": {
+    "@babel/core": "7.28.0",
+    "@babel/preset-env": "7.28.0",
+    "@babel/preset-react": "7.27.1",
+    "babel-loader": "8.4.1",
+    "css-loader": "6.11.0",
+    "style-loader": "3.3.4",
+    "webpack": "5.100.2"
   }
 }

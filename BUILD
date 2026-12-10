@@ -1,5 +1,7 @@
 package(default_visibility = ["//visibility:public"])
 
+exports_files(["plugin.json"])
+
 # Manifest + static assets + launcher scripts shipped with the plugin.
 filegroup(
     name = "plugin_files",

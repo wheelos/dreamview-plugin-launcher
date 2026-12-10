@@ -5,3 +5,5 @@ frontend/node_modules/
 __pycache__/
 *.pyc
 conf/plugin_config.json
+# Release artifacts built by scripts/make_release.sh (CI publishes them).
+*.tar.gz
