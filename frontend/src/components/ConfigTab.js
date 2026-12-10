@@ -152,17 +152,13 @@ export default function ConfigTab() {
 
   const list = snap.list;
   const sources = [];
-  const activeTarget = (list && list.active) || 'deployment';
-  const activeInfo = activeTarget === 'deployment'
-    ? (list && list.deployment)
-    : (list ? (list.configs || []).find((c) => c.target === activeTarget) : null);
+  const activeTarget = (list && list.active) || 'config:single';
+  const configs = (list ? list.configs : []);
+  const activeInfo = configs.find((c) => c.target === activeTarget);
   if (activeInfo && activeInfo.exists) {
     sources.push({ value: activeTarget, label: `${snap.host} / ${targetLabel(activeTarget)} (active)` });
   }
-  if (list && list.deployment.exists && activeTarget !== 'deployment') {
-    sources.push({ value: 'deployment', label: `${snap.host} / ${targetLabel('deployment')}` });
-  }
-  (list ? list.configs : []).forEach((c) => {
+  configs.forEach((c) => {
     if (c.exists && c.target !== activeTarget) {
       sources.push({ value: c.target, label: `${snap.host} / ${targetLabel(c.target)}` });
     }
@@ -198,11 +194,6 @@ export default function ConfigTab() {
           {snap.loading && !list && <div className="launcher-empty">Loading…</div>}
           {list && (
             <React.Fragment>
-              {matchFilter(targetLabel('deployment')) && (
-                <ConfigListItem info={list.deployment} active={snap.target === 'deployment'}
-                  isActive={list.active === 'deployment'}
-                  onSelect={(t) => store.select(t)} />
-              )}
               {(list.configs || []).filter((c) => matchFilter(targetLabel(c.target))).map((c) => (
                 <ConfigListItem key={c.target} info={c} active={snap.target === c.target}
                   isActive={list.active === c.target}

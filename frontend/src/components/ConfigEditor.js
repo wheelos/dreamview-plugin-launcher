@@ -156,21 +156,12 @@ export default function ConfigEditor({ snap, store }) {
     if (doc) {
       return <ConfRepair doc={doc} snap={snap} store={store} />;
     }
-    const exists = snap.list && snap.list.deployment && snap.list.deployment.exists;
-    if (exists) {
-      return (
-        <div className="launcher-config-empty">
-          <p>The active conf (launch.pb.txt) could not be parsed. Fix the file on disk, then reload.</p>
-          <button type="button" className="launcher-secondary" onClick={() => store.refresh()}>Reload</button>
-        </div>
-      );
-    }
     return (
       <div className="launcher-config-empty">
-        <p>No active conf (launch.pb.txt) on this machine yet.</p>
+        <p>No config selected. Pick one from the list, or create the default.</p>
         <button type="button" className="launcher-primary"
-          onClick={() => store.createDeployment('blank')}>
-          Create launch.pb.txt
+          onClick={() => store.createDefaultConfig('blank')}>
+          Create default config (single)
         </button>
       </div>
     );

@@ -52,7 +52,7 @@ export function locateIssue(issue) {
 }
 
 function targetLabel(target) {
-  if (target === 'deployment') return 'launch.pb.txt';
+  if (target === 'deployment') return 'single';
   return target.replace(/^config:/, '');
 }
 
@@ -67,7 +67,7 @@ class ConfStore {
       host: '',
       loading: false,
       list: null,
-      target: 'deployment',
+      target: '',
       doc: null,
       draft: null,
       dirty: false,
@@ -129,10 +129,8 @@ class ConfStore {
       const list = await runtime.confCall('conf.list', { host: this.state.host });
       this.set({ list, loading: false, host: this.state.host || list.host || '' });
       const target = this.state.target;
-      const exists = target === 'deployment'
-        ? list.deployment.exists
-        : (list.configs || []).some((c) => c.target === target);
-      await this.load(exists ? target : 'deployment');
+      const exists = (list.configs || []).some((c) => c.target === target);
+      await this.load(exists ? target : (list.active || 'config:single'));
     } catch (e) {
       this._error(e);
       this.set({ loading: false });
@@ -331,16 +329,16 @@ class ConfStore {
   }
 
   // Create the deployment file when it does not exist yet.
-  async createDeployment(source, text) {
+  async createDefaultConfig(source, text) {
     this.set({ busy: true, error: null });
     try {
       await runtime.confCall('conf.create', {
-        host: this.state.host, target: 'deployment',
+        host: this.state.host, target: 'config:single',
         source: source || 'blank', text: text || undefined,
       });
-      this.set({ busy: false, notice: 'Active conf (launch.pb.txt) created.' });
+      this.set({ busy: false, notice: 'Default config (single) created.' });
       await this.refreshList();
-      await this.load('deployment');
+      await this.load('config:single');
       runtime.refresh();
       return true;
     } catch (e) {
