@@ -311,11 +311,14 @@ export default function ConfigEditor({ snap, store }) {
         <div className="launcher-config-table">
           <div className="launcher-config-table-head">
             <span>Module</span><span>Host</span><span>Type</span>
-            <span>DAG / command</span><span>Autostart</span>
-            <span title="Readiness probe: on = a health channel is configured (READY when it publishes, DEGRADED when it goes silent); — = no probe, process-alive means RUNNING">Probe</span><span />
+            <span>DAG / command</span>
+            <span title="Master switch: disabled modules are defined but never run">Enabled</span>
+            <span title="Start automatically when the supervisor boots">Autostart</span>
+            <span title="Readiness probe: on = a health channel is configured (READY when it publishes, DEGRADED when it goes silent); — = no probe">Probe</span><span />
           </div>
           {draft.modules.map((m, i) => {
             const errs = moduleIssues(i).filter((x) => x.severity === 'error').length;
+            const enabled = m.enabled !== false;
             return (
               <div className={`launcher-config-row ${errs ? 'has-error' : ''}`} key={`${m.name}-${i}`}
                 ref={(el) => { moduleRefs.current[i] = el; }}>
@@ -326,7 +329,20 @@ export default function ConfigEditor({ snap, store }) {
                 <span className="mono">{m.host || 'local'}</span>
                 <span>{m.process_type}</span>
                 <span className="mono launcher-ellipsis" title={moduleSummary(m)}>{moduleSummary(m)}</span>
-                <span>{m.autostart ? 'auto' : 'manual'}</span>
+                <span className="launcher-config-toggle">
+                  <button type="button" className={`launcher-switch ${enabled ? 'on' : 'off'}`}
+                    aria-pressed={enabled} aria-label={`Toggle enabled for ${m.name}`}
+                    onClick={() => store.update((d) => { d.modules[i].enabled = !enabled; })}>
+                    <span className="launcher-switch-thumb" aria-hidden="true" />
+                  </button>
+                </span>
+                <span className="launcher-config-toggle">
+                  <button type="button" className={`launcher-switch ${m.autostart ? 'on' : 'off'}`}
+                    aria-pressed={Boolean(m.autostart)} aria-label={`Toggle autostart for ${m.name}`}
+                    onClick={() => store.update((d) => { d.modules[i].autostart = !m.autostart; })}>
+                    <span className="launcher-switch-thumb" aria-hidden="true" />
+                  </button>
+                </span>
                 <span>{m.health && m.health.enabled ? 'on' : '—'}</span>
                 <span className="launcher-config-row-actions">
                   <button type="button" className="launcher-link" onClick={() => setEditing({ index: i, module: m })}>

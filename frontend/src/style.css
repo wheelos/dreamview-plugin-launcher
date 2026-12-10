@@ -331,7 +331,7 @@
 .launcher-host-row { display: grid; grid-template-columns: 140px 140px 1fr 28px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .launcher-config-table { border: 1px solid var(--ln-line); border-radius: 10px; overflow: hidden; }
 .launcher-config-table-head, .launcher-config-row {
-  display: grid; grid-template-columns: minmax(120px, 1.6fr) 90px 70px minmax(120px, 1.6fr) 70px 60px 110px;
+  display: grid; grid-template-columns: minmax(110px, 1fr) 80px 64px minmax(180px, 2.6fr) 64px 64px 56px 96px;
   gap: 8px; align-items: center;
 }
 .launcher-config-table-head {
@@ -345,6 +345,7 @@
 .launcher-config-name { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
 .launcher-config-name em { color: var(--ln-text3); font-weight: 400; }
 .launcher-config-row-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.launcher-config-toggle { display: flex; align-items: center; justify-content: center; }
 .launcher-config-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .launcher-config-foot .launcher-hint { margin-left: auto; }
 
