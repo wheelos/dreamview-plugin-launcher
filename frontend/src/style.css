@@ -1,0 +1,205 @@
+[data-dv-plugin='wheelos.launcher'] {
+  --ln-bg: var(--bg-panel);
+  --ln-card: var(--bg-card);
+  --ln-line: var(--border-subtle);
+  --ln-text: var(--text-primary);
+  --ln-text2: var(--text-secondary);
+  --ln-text3: var(--text-tertiary);
+  --ln-accent: var(--accent-blue);
+  --ln-ok: var(--status-success);
+  --ln-warn: var(--status-warn);
+  --ln-off: var(--text-disabled);
+  color: var(--ln-text);
+  font-size: 13px;
+}
+
+/* ---- right-sidebar panel ---- */
+.launcher-panel {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  height: 100%;
+  min-height: 0;
+  background: var(--ln-bg);
+  border: 1px solid var(--ln-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.launcher-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--ln-line);
+}
+.launcher-title { display: flex; flex-direction: column; line-height: 1.2; }
+.launcher-title span { font-size: 14px; font-weight: 650; }
+.launcher-title small { font-size: 10px; color: var(--ln-text3); }
+.launcher-pill {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--ln-warn);
+  border: 1px solid var(--ln-line);
+  background: var(--ln-card);
+  white-space: nowrap;
+}
+.launcher-pill.ok { color: var(--ln-ok); }
+.launcher-close {
+  border: 0; background: transparent; color: var(--ln-text2);
+  font-size: 16px; cursor: pointer; padding: 2px 6px; border-radius: 6px;
+}
+.launcher-close:hover { background: var(--bg-hover); color: var(--ln-text); }
+
+.launcher-actions { display: flex; gap: 8px; padding: 10px 12px; }
+.launcher-primary, .launcher-secondary {
+  flex: 1; min-height: 30px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--ln-line);
+}
+.launcher-primary { background: var(--ln-accent); border-color: var(--ln-accent); color: #fff; font-weight: 600; }
+.launcher-secondary { background: var(--bg-button); color: var(--ln-text); }
+.launcher-primary:hover { filter: brightness(1.08); }
+.launcher-secondary:hover { background: var(--bg-hover); }
+
+.launcher-list { flex: 1; overflow-y: auto; padding: 4px 8px; min-height: 0; }
+.launcher-empty { padding: 20px 12px; color: var(--ln-text3); font-size: 12px; text-align: center; }
+
+.launcher-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 6px; border-radius: 8px;
+}
+.launcher-row:hover { background: var(--bg-hover); }
+.launcher-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ln-off); flex: none; }
+.launcher-row.tone-ready .launcher-dot { background: var(--ln-ok); }
+.launcher-row.tone-pending .launcher-dot { background: var(--ln-accent); }
+.launcher-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.launcher-state { font-size: 11px; color: var(--ln-text3); width: 56px; text-align: right; }
+.launcher-row.tone-ready .launcher-state { color: var(--ln-ok); }
+.launcher-row.tone-pending .launcher-state { color: var(--ln-accent); }
+
+.launcher-switch {
+  position: relative; width: 30px; height: 16px; flex: none;
+  border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--bg-toggle-track, #354651);
+}
+.launcher-switch.on { background: var(--ln-accent); }
+.launcher-switch:disabled { opacity: 0.5; cursor: default; }
+.launcher-switch-thumb {
+  position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: #fff; transition: transform 160ms ease;
+}
+.launcher-switch.on .launcher-switch-thumb { transform: translateX(14px); }
+
+.launcher-footer { padding: 10px 12px; border-top: 1px solid var(--ln-line); }
+.launcher-link { border: 0; background: transparent; color: var(--ln-accent); font-size: 12px; cursor: pointer; padding: 0; }
+.launcher-link:hover { text-decoration: underline; }
+
+/* ---- status-bar chip ---- */
+.launcher-chip {
+  position: absolute; left: 16px; top: 12px;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  color: var(--ln-warn); background: var(--ln-bg); border: 1px solid var(--ln-line);
+}
+.launcher-chip.ok { color: var(--ln-ok); }
+.launcher-chip .launcher-dot { background: currentColor; }
+
+/* ---- app ---- */
+.launcher-app { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-body); }
+.launcher-app-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 20px; border-bottom: 1px solid var(--ln-line);
+}
+.launcher-back {
+  border: 1px solid var(--ln-line); background: var(--bg-button); color: var(--ln-text);
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 15px;
+}
+.launcher-back:hover { background: var(--bg-hover); }
+.launcher-app-header .launcher-title span { font-size: 17px; }
+.launcher-app-actions { margin-left: auto; display: flex; gap: 8px; }
+.launcher-app-actions .launcher-primary, .launcher-app-actions .launcher-secondary { flex: none; padding: 0 16px; }
+
+.launcher-tabs { display: flex; gap: 4px; padding: 10px 20px 0; border-bottom: 1px solid var(--ln-line); }
+.launcher-tab {
+  border: 0; background: transparent; color: var(--ln-text2);
+  padding: 8px 14px; font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent;
+}
+.launcher-tab.active { color: var(--ln-accent); border-bottom-color: var(--ln-accent); font-weight: 600; }
+
+.launcher-app-body { flex: 1; overflow-y: auto; padding: 16px 20px; min-height: 0; }
+.launcher-table { width: 100%; max-width: 1200px; border: 1px solid var(--ln-line); border-radius: 12px; overflow: hidden; }
+/* Header and manager rows share one grid template so columns always align. */
+.launcher-table-head, .launcher-mrow {
+  display: grid;
+  grid-template-columns: minmax(150px, 2fr) 92px 72px 76px 84px 64px;
+  gap: 8px; align-items: center;
+}
+.launcher-table-head {
+  padding: 9px 14px;
+  font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--ln-text3); background: var(--ln-card); border-bottom: 1px solid var(--ln-line);
+}
+.launcher-table-head span { width: auto; text-align: left; }
+.launcher-table-head span:last-child { text-align: center; }
+.launcher-table .launcher-row { padding: 9px 14px; border-radius: 0; border-bottom: 1px solid var(--ln-line); }
+.launcher-table .launcher-row:last-child { border-bottom: 0; }
+.launcher-mrow { padding: 8px 14px; }
+.launcher-mrow:hover { background: var(--bg-hover); }
+.launcher-mrow .launcher-state { width: auto; text-align: left; }
+.launcher-mrow .launcher-switch { justify-self: center; }
+.launcher-mcell { font-size: 11px; color: var(--ln-text2); font-variant-numeric: tabular-nums; min-width: 0; }
+.launcher-mname { display: flex; align-items: center; gap: 8px; }
+.launcher-mname .launcher-name { font-size: 12px; color: var(--ln-text); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  [data-dv-plugin='wheelos.launcher'] * { transition: none !important; }
+}
+
+/* ---- bottom dock ---- */
+.launcher-dock {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--ln-bg);
+  border-top: 1px solid var(--ln-line);
+}
+.launcher-dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ln-line);
+}
+.launcher-dock-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.launcher-dock-actions .launcher-primary,
+.launcher-dock-actions .launcher-secondary { flex: none; padding: 0 14px; }
+.launcher-dock-body { flex: 1; overflow-y: auto; padding: 12px 14px; min-height: 0; }
+.launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.launcher-grid .launcher-row {
+  border: 1px solid var(--ln-line);
+  border-radius: 8px;
+  background: var(--ln-card);
+  padding: 8px 10px;
+}
+.launcher-note { margin-top: 14px; font-size: 12px; color: var(--ln-text3); }
+
+/* ---- host grouping ---- */
+.launcher-host { margin-bottom: 12px; }
+.launcher-host-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--ln-text3); margin: 4px 0 6px;
+}
+.launcher-host-down { color: var(--status-alert); text-transform: none; letter-spacing: 0; }
+.launcher-table-wrap { margin-bottom: 16px; }
+
+.launcher-row.tone-failed .launcher-dot { background: var(--status-alert); }
+.launcher-row.tone-failed .launcher-state { color: var(--status-alert); }
