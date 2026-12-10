@@ -95,7 +95,7 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
   const [picker, setPicker] = React.useState(null);
   const [customHost, setCustomHost] = React.useState(() => {
     const live = (runtime.snapshot().hosts || []).map((h) => h.name);
-    const known = new Set([...(hostKeys || []), ...live]);
+    const known = new Set([...(hostKeys || []), ...live, 'localhost']);
     return Boolean(form.host) && !known.has(form.host);
   });
 
@@ -232,6 +232,7 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
                 }}
               >
                 <option value="">This machine (local)</option>
+                <option value="localhost">localhost (any machine)</option>
                 {hostSuggestions.map((key) => <option key={key} value={key}>{key}</option>)}
                 <option value="__custom__">Custom…</option>
               </select>
