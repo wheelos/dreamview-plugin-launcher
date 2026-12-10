@@ -17,6 +17,9 @@ This process is started and supervised by the Dreamview plugin runtime.
 import argparse
 import json
 import os
+import signal
+import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -59,9 +62,13 @@ def _local_host_id():
     host_file = os.path.join(os.environ.get("DATA_PATH", "/apollo/data"),
                              "launcher", "host_id")
     try:
-        return Path(host_file).read_text().strip()
+        value = Path(host_file).read_text().strip()
+        if value:
+            return value
     except OSError:
-        return ""
+        pass
+    # No host_id file yet (fresh machine): fall back to the hostname.
+    return socket.gethostname()
 
 
 class Service:
@@ -198,6 +205,7 @@ class Service:
         host = payload.get("host") or self.conf_host
         if not host:
             raise ValueError("no host configured for conf management")
+        return host
 
     # ---- container filesystem browsing (for the DAG / command pickers) ------
     # Mirrors whl-mission-editor /api/browse: resolve realpath and confine to
@@ -257,7 +265,6 @@ class Service:
         return {"current": target,
                 "parent": parent if show_parent else None,
                 "root": root, "entries": entries}
-        return host
 
     # ---- RPC ------------------------------------------------------------------
     def rpc(self, request):
@@ -340,11 +347,22 @@ def main():
     service = Service(runtime)
     print("[launcher-plugin] backend ready, hosts=%d conf_host=%s"
           % (len(service.hosts), service.conf_host), flush=True)
+    # Exit cleanly on SIGTERM/SIGINT so a restart does not leave a duplicate
+    # cyber node behind (which would make the next instance fail discovery).
+    stopping = {"flag": False}
+
+    def _stop(signum, frame):
+        stopping["flag"] = True
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
     try:
-        while True:
-            time.sleep(1)
+        while not stopping["flag"]:
+            time.sleep(0.5)
     except KeyboardInterrupt:
         pass
+    sys.stdout.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":
