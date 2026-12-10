@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-RUNFILES="/apollo/bazel-bin/modules/dreamview/plugins/launcher/launcher_plugin_runtime.runfiles/_main"
+# Prefer a runtime bundled inside the plugin directory (self-contained build /
+# offline package); fall back to the Bazel output tree for a source checkout.
+if [ -d "${PLUGIN_ROOT}/runtime/_main" ]; then
+  RUNFILES="${PLUGIN_ROOT}/runtime/_main"
+else
+  RUNFILES="/apollo/bazel-bin/modules/dreamview/plugins/launcher/launcher_plugin_runtime.runfiles/_main"
+fi
 test -f "${RUNFILES}/cyber/python/internal/_cyber_wrapper.so" || {
   echo "Launcher plugin backend not built; run: bash apollo.sh build_opt_gpu dreamview/plugins/launcher dreamview" >&2
   exit 1

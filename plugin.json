@@ -3,8 +3,8 @@
   "pluginApiVersion": "1.0",
   "id": "wheelos.launcher",
   "name": "Launcher",
-  "version": "0.4.4",
-  "description": "Start, stop and monitor modules across hosts; configure boot autostart",
+  "version": "0.7.0",
+  "description": "Start, stop, restart and monitor modules across hosts; edit the launch conf (hosts, modules, every field) with validation",
   "frontend": {
     "loader": "module-federation",
     "remoteEntry": "frontend/dist/remoteEntry.js",
@@ -33,7 +33,7 @@
       {
         "id": "module-manager",
         "title": "Module Manager",
-        "description": "Module overview across hosts, startup and boot autostart",
+        "description": "Module overview across hosts, plus launch conf management and editing",
         "icon": "frontend/assets/launcher.svg",
         "route": "/apps/module-manager",
         "module": "./ModuleManager",

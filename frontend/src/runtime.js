@@ -1,8 +1,12 @@
 // Launcher plugin runtime: the "front door" of cyber_launch.
-// Data comes from the plugin backend (a cyber Node that aggregates every
-// host's /apollo/launcher/<host>/status into `launcher.status` events);
-// control goes back through `module.start` / `module.stop` RPC routed to the
-// owning host.
+// Runtime data comes from the plugin backend (a cyber Node that aggregates
+// every host's /apollo/launcher/<host>/status into `launcher.status` events);
+// control goes back through module.* RPC routed to the owning host. Conf
+// management (conf.*) is forwarded to the selected host's supervisor, which
+// owns the LaunchConf files on that machine.
+
+const SETTLED_START = ['RUNNING', 'READY', 'FAILED'];
+const SETTLED_STOP = ['STOPPED', 'FAILED'];
 
 class LauncherRuntime {
   constructor() {
@@ -10,7 +14,8 @@ class LauncherRuntime {
     this.listeners = new Set();
     this.cleanups = [];
     this.pending = new Map();
-    this.state = { hosts: [], connected: false };
+    this.state = { hosts: [], connected: false, localHost: '', confHost: '' };
+    this.uiTab = 'modules';
   }
 
   activate(host) {
@@ -26,7 +31,7 @@ class LauncherRuntime {
     this.cleanups = [];
     this.host = null;
     this.pending.clear();
-    this.state = { hosts: [], connected: false };
+    this.state = { hosts: [], connected: false, localHost: '', confHost: '' };
     this.emit();
   }
 
@@ -43,19 +48,26 @@ class LauncherRuntime {
 
   apply(snap) {
     const hosts = (snap && snap.hosts) || [];
-    // Clear a pending intent only when a status snapshot confirms the
-    // settled state. Clearing on the first snapshot after the RPC would
-    // flash intermediate states (STARTING grey / RUNNING green while
-    // stopping) and unlock the switch too early.
+    // Clear a pending intent only when a snapshot confirms the settled state.
+    // Clearing on the first snapshot after the RPC would flash intermediate
+    // states and unlock the switch too early.
     hosts.forEach((h) => (h.modules || []).forEach((m) => {
-      const intent = this.pending.get(m.name);
-      if (!intent) return;
-      const settled = intent === 'start'
-        ? ['RUNNING', 'READY', 'FAILED'].includes(m.state)
-        : ['STOPPED', 'FAILED'].includes(m.state);
+      const entry = this.pending.get(m.name);
+      if (!entry) return;
+      let settled = false;
+      if (entry.intent === 'stop') settled = SETTLED_STOP.includes(m.state);
+      else if (entry.intent === 'restart') {
+        settled = SETTLED_START.includes(m.state)
+          && m.start_count !== entry.baseline;
+      } else settled = SETTLED_START.includes(m.state);
       if (settled) this.pending.delete(m.name);
     }));
-    this.state = { hosts, connected: true };
+    this.state = {
+      hosts,
+      connected: true,
+      localHost: (snap && snap.local_host) || '',
+      confHost: (snap && snap.conf_host) || '',
+    };
     this.emit();
   }
 
@@ -69,9 +81,12 @@ class LauncherRuntime {
       hosts,
       modules: all,
       connected: this.state.connected,
+      localHost: this.state.localHost,
+      confHost: this.state.confHost,
       pending: new Map(this.pending),
       readyCount: all.filter((m) => m.state === 'RUNNING' || m.state === 'READY').length,
       total: all.length,
+      uiTab: this.uiTab,
     };
   }
 
@@ -85,47 +100,98 @@ class LauncherRuntime {
     this.listeners.forEach((fn) => { try { fn(snap); } catch (e) { /* noop */ } });
   }
 
+  setTab(tab) {
+    this.uiTab = tab;
+    this.emit();
+  }
+
+  _begin(name, intent, module) {
+    this.pending.set(name, {
+      intent,
+      baseline: module ? module.start_count : undefined,
+    });
+    this.emit();
+  }
+
+  _fail(name, message) {
+    this.pending.delete(name);
+    this.emit();
+    if (this.host) this.host.notification.error(message);
+  }
+
   async toggle(name, running) {
     if (!this.host) return;
     const intent = running ? 'stop' : 'start';
-    this.pending.set(name, intent);
-    this.emit();
+    this._begin(name, intent);
     try {
-      await this.host.rpc.call(running ? 'module.stop' : 'module.start', { name });
+      await this.host.rpc.call(running ? 'module.stop' : 'module.start',
+        { name }, { timeoutMs: 20000 });
     } catch (e) {
-      this.pending.delete(name);
-      this.emit();
-      this.host.notification.error(`Failed to ${running ? 'stop' : 'start'} ${name}`);
+      this._fail(name, `Failed to ${running ? 'stop' : 'start'} ${name}: ${e.message}`);
+    }
+  }
+
+  async restart(name, module) {
+    if (!this.host) return;
+    this._begin(name, 'restart', module);
+    try {
+      await this.host.rpc.call('module.restart', { name }, { timeoutMs: 25000 });
+    } catch (e) {
+      this._fail(name, `Failed to restart ${name}: ${e.message}`);
     }
   }
 
   async startAll() {
     if (!this.host) return;
-    const names = this.state.hosts.flatMap((h) => (h.modules || [])
-      .filter((m) => m.state !== 'RUNNING' && m.state !== 'READY')
-      .map((m) => m.name));
-    for (const name of names) {
-      this.pending.set(name, 'start');
-    }
-    this.emit();
-    await Promise.all(names.map((name) =>
-      this.host.rpc.call('module.start', { name }).catch(() => {})));
+    const targets = [];
+    this.state.hosts.forEach((h) => (h.modules || []).forEach((m) => {
+      if (m.state !== 'RUNNING' && m.state !== 'READY') targets.push(m);
+    }));
+    targets.forEach((m) => this._begin(m.name, 'start'));
+    await Promise.all(targets.map((m) =>
+      this.host.rpc.call('module.start', { name: m.name }, { timeoutMs: 20000 })
+        .catch((e) => this._fail(m.name, `Failed to start ${m.name}: ${e.message}`))));
   }
 
   async stopAll() {
     if (!this.host) return;
-    const names = this.state.hosts.flatMap((h) => (h.modules || [])
-      .filter((m) => m.state === 'RUNNING' || m.state === 'READY')
-      .map((m) => m.name));
-    for (const name of names) {
-      this.pending.set(name, 'stop');
-    }
-    this.emit();
+    const names = [];
+    this.state.hosts.forEach((h) => (h.modules || []).forEach((m) => {
+      if (m.state === 'RUNNING' || m.state === 'READY' || m.orphan) names.push(m.name);
+    }));
+    names.forEach((name) => this._begin(name, 'stop'));
     await Promise.all(names.map((name) =>
-      this.host.rpc.call('module.stop', { name }).catch(() => {})));
+      this.host.rpc.call('module.stop', { name }, { timeoutMs: 20000 })
+        .catch((e) => this._fail(name, `Failed to stop ${name}: ${e.message}`))));
   }
 
-  openManager() {
+  async moduleLog(name, lines) {
+    if (!this.host) throw new Error('backend offline');
+    return this.host.rpc.call('module.log', { name, lines: lines || 400 },
+      { timeoutMs: 15000 });
+  }
+
+  // Browse the container filesystem (confined to the apollo root server-side).
+  async fsBrowse(path) {
+    if (!this.host) throw new Error('backend offline');
+    return this.host.rpc.call('fs.browse', { path: path || '' },
+      { timeoutMs: 15000 });
+  }
+
+  // Conf management is forwarded to a host's supervisor; `host` selects the
+  // machine whose files are edited (each machine keeps its own launch conf).
+  async confCall(method, payload, options) {
+    if (!this.host) throw new Error('backend offline');
+    return this.host.rpc.call(method, payload || {},
+      Object.assign({ timeoutMs: 20000 }, options || {}));
+  }
+
+  notify(kind, message) {
+    if (this.host) this.host.notification[kind](message);
+  }
+
+  openManager(tab) {
+    if (tab) this.setTab(tab);
     if (this.host) this.host.navigation.openApp('wheelos.launcher', 'module-manager');
   }
 

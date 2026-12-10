@@ -26,8 +26,11 @@ export default function LauncherDock() {
           <button type="button" className="launcher-secondary" onClick={() => runtime.stopAll()}>
             Stop all
           </button>
-          <button type="button" className="launcher-link" onClick={() => runtime.openManager()}>
+          <button type="button" className="launcher-link" onClick={() => runtime.openManager('modules')}>
             Module Manager →
+          </button>
+          <button type="button" className="launcher-link" onClick={() => runtime.openManager('config')}>
+            Configure →
           </button>
           <button type="button" className="launcher-close" aria-label="Close Launcher"
             onClick={() => runtime.closeWorkspace()}>
@@ -44,7 +47,7 @@ export default function LauncherDock() {
           <div key={h.name} className="launcher-host">
             <div className="launcher-host-label">
               {h.name}
-              {!h.reachable && <span className="launcher-host-down">unreachable</span>}
+              <span className={`launcher-host-state ${h.reachable ? 'online' : 'offline'}`}>{h.reachable ? 'online' : 'offline'}</span>
             </div>
             <div className="launcher-grid">
               {(h.modules || []).map((m) => (
