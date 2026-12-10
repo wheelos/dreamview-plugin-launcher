@@ -47,6 +47,58 @@ function moduleSummary(m) {
   return dags.length > 1 ? `${first} +${dags.length - 1}` : first;
 }
 
+// A conf that fails to parse: show the raw source for repair or deletion,
+// so a broken config is still selectable and recoverable from the UI.
+function ConfRepair({ doc, snap, store }) {
+  const [text, setText] = React.useState(doc.text || '');
+  const [err, setErr] = React.useState('');
+  const isNamed = snap.target !== 'deployment';
+  const name = snap.target.replace(/^config:/, '');
+  const loadIntoEditor = async () => {
+    setErr('');
+    try {
+      const r = await store.parseText(text);
+      store.applyParsed(r.conf, r.issues);
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  return (
+    <div className="launcher-config-editor">
+      <div className="launcher-config-bar">
+        <div className="launcher-title">
+          <span>{name || 'launch.pb.txt'}</span>
+          <small className="mono">{doc.path}</small>
+        </div>
+      </div>
+      <div className="launcher-banner error" role="alert">
+        {doc.parse_error || 'This conf could not be parsed.'}
+      </div>
+      <textarea
+        className="launcher-source-text mono editing"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        spellCheck={false}
+        aria-label="Conf source"
+      />
+      {err && <div className="launcher-field-error">{err}</div>}
+      <div className="launcher-config-foot">
+        <button type="button" className="launcher-primary small" onClick={loadIntoEditor}>
+          Load into editor
+        </button>
+        <button type="button" className="launcher-secondary small" onClick={() => store.load(snap.target)}>
+          Reload from disk
+        </button>
+        {isNamed && (
+          <button type="button" className="launcher-danger small" onClick={() => store.deleteConfig(name)}>
+            Delete config
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Structured LaunchConf editor: hosts + modules + validation + source view.
 export default function ConfigEditor({ snap, store }) {
   const { doc, draft, dirty, issues, saving, busy, error, notice, showSource } = snap;
@@ -66,6 +118,9 @@ export default function ConfigEditor({ snap, store }) {
   }, [doc && doc.revision, snap.target]);
 
   if (!draft) {
+    if (doc) {
+      return <ConfRepair doc={doc} snap={snap} store={store} />;
+    }
     const exists = snap.list && snap.list.deployment && snap.list.deployment.exists;
     if (exists) {
       return (

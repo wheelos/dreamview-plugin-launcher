@@ -93,6 +93,11 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
   });
   const [errors, setErrors] = React.useState({});
   const [picker, setPicker] = React.useState(null);
+  const [customHost, setCustomHost] = React.useState(() => {
+    const live = (runtime.snapshot().hosts || []).map((h) => h.name);
+    const known = new Set([...(hostKeys || []), ...live]);
+    return Boolean(form.host) && !known.has(form.host);
+  });
 
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
@@ -212,20 +217,40 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
           </label>
           <label className="launcher-field">
             <span className="launcher-label">Host</span>
-            <input
-              type="text"
-              className="launcher-input mono"
-              list="launcher-host-options"
-              value={form.host}
-              onChange={(e) => set({ host: e.target.value })}
-              placeholder="local — pick a discovered host or type a new id"
-            />
-            <datalist id="launcher-host-options">
-              {hostSuggestions.map((key) => <option key={key} value={key} />)}
-            </datalist>
+            {!customHost ? (
+              <select
+                className="launcher-input"
+                value={form.host}
+                onChange={(e) => {
+                  if (e.target.value === '__custom__') {
+                    setCustomHost(true);
+                    set({ host: '' });
+                  } else {
+                    set({ host: e.target.value });
+                  }
+                }}
+              >
+                <option value="">This machine (local)</option>
+                {hostSuggestions.map((key) => <option key={key} value={key}>{key}</option>)}
+                <option value="__custom__">Custom…</option>
+              </select>
+            ) : (
+              <div className="launcher-list-row">
+                <input
+                  type="text"
+                  className="launcher-input mono"
+                  value={form.host}
+                  onChange={(e) => set({ host: e.target.value })}
+                  placeholder="new host id"
+                  autoFocus
+                />
+                <button type="button" className="launcher-icon-btn" title="Back to host list"
+                  onClick={() => { setCustomHost(false); set({ host: '' }); }}>↩</button>
+              </div>
+            )}
             <span className="launcher-hint">
-              Suggestions = machines running a supervisor + hosts declared in this conf.
-              Empty runs locally; you can type a new host id.
+              Discovered hosts + hosts declared in this conf; pick Custom to type a new id.
+              Empty runs locally.
             </span>
           </label>
           <label className="launcher-field">

@@ -144,17 +144,18 @@ class ConfStore {
       this.set({
         target,
         doc,
-        draft: cloneConf(doc.conf),
+        draft: doc.conf ? cloneConf(doc.conf) : null,
         dirty: false,
         issues: doc.issues || [],
         busy: false,
-        showSource: false,
+        showSource: !doc.conf,
       });
     } catch (e) {
       // A missing deployment is a normal first-run state, not a failure.
       if (e.code === 'NOT_FOUND' && target === 'deployment') {
         this.set({ target, doc: null, draft: null, dirty: false, issues: [], busy: false });
       } else {
+        this.set({ target, busy: false });
         this._error(e);
       }
     }
