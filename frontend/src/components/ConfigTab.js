@@ -100,7 +100,11 @@ function NewConfigDialog({ sources, currentHost, otherHosts, busy, onCreate, onC
         <span className="launcher-label">Start from</span>
         <select className="launcher-input" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="blank">Blank template</option>
-          {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          {sources.length > 0 && (
+            <optgroup label={`This machine (${currentHost})`}>
+              {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </optgroup>
+          )}
           {remote.length > 0 && (
             <optgroup label="Other machines">
               {remote.map((rs, i) => <option key={`r${i}`} value={`remote:${i}`}>{rs.label}</option>)}
@@ -147,14 +151,14 @@ export default function ConfigTab() {
     ? (list && list.deployment)
     : (list ? (list.configs || []).find((c) => c.target === activeTarget) : null);
   if (activeInfo && activeInfo.exists) {
-    sources.push({ value: activeTarget, label: `Copy of active (${targetLabel(activeTarget)})` });
+    sources.push({ value: activeTarget, label: `${snap.host} / ${targetLabel(activeTarget)} (active)` });
   }
   if (list && list.deployment.exists && activeTarget !== 'deployment') {
-    sources.push({ value: 'deployment', label: `Copy of ${targetLabel('deployment')}` });
+    sources.push({ value: 'deployment', label: `${snap.host} / ${targetLabel('deployment')}` });
   }
   (list ? list.configs : []).forEach((c) => {
     if (c.exists && c.target !== activeTarget) {
-      sources.push({ value: c.target, label: `Copy of ${targetLabel(c.target)}` });
+      sources.push({ value: c.target, label: `${snap.host} / ${targetLabel(c.target)}` });
     }
   });
 
