@@ -9,15 +9,19 @@ const LABELS = {
   FAILED: 'Failed',
 };
 
+// A DEGRADED module is still alive (probe silent / no data): switch ON,
+// stoppable, and never a start target. Single source of truth for row switches
+// and bulk start/stop so the two can never disagree.
+export function isAlive(state) {
+  return state === 'RUNNING' || state === 'READY' || state === 'DEGRADED';
+}
+
 // Shared state machine for dock rows and manager rows. `pending` is the local
 // intent ({intent, baseline}) and stays until a status snapshot confirms the
 // settled state; backend-reported STARTING is treated the same way.
 export function moduleView(module, pending) {
   const intent = pending && pending.intent;
-  // DEGRADED means the process is still alive (probe silent / no data), so the
-  // switch is ON and clicking it stops the module — same as RUNNING/READY.
-  const running = module.state === 'RUNNING' || module.state === 'READY'
-    || module.state === 'DEGRADED';
+  const running = isAlive(module.state);
   const starting = intent === 'start' || intent === 'restart' || module.state === 'STARTING';
   const stopping = intent === 'stop';
   const busy = starting || stopping;

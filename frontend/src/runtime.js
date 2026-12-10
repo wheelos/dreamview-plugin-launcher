@@ -5,6 +5,8 @@
 // management (conf.*) is forwarded to the selected host's supervisor, which
 // owns the LaunchConf files on that machine.
 
+import { isAlive } from './components/ModuleRow';
+
 const SETTLED_START = ['RUNNING', 'READY', 'FAILED'];
 const SETTLED_STOP = ['STOPPED', 'FAILED'];
 
@@ -145,7 +147,7 @@ class LauncherRuntime {
     if (!this.host) return;
     const targets = [];
     this.state.hosts.forEach((h) => (h.modules || []).forEach((m) => {
-      if (m.state !== 'RUNNING' && m.state !== 'READY') targets.push(m);
+      if (!isAlive(m.state)) targets.push(m);
     }));
     targets.forEach((m) => this._begin(m.name, 'start'));
     await Promise.all(targets.map((m) =>
@@ -157,7 +159,7 @@ class LauncherRuntime {
     if (!this.host) return;
     const names = [];
     this.state.hosts.forEach((h) => (h.modules || []).forEach((m) => {
-      if (m.state === 'RUNNING' || m.state === 'READY' || m.orphan) names.push(m.name);
+      if (isAlive(m.state) || m.orphan) names.push(m.name);
     }));
     names.forEach((name) => this._begin(name, 'stop'));
     await Promise.all(names.map((name) =>
