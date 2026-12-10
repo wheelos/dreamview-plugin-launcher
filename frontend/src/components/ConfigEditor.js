@@ -1,11 +1,43 @@
 import React from 'react';
 import { useConf } from '../hooks';
 import { emptyHost, emptyModule, locateIssue, targetLabel } from '../conf';
+import runtime from '../runtime';
 import ModuleForm from './ModuleForm';
 import ConfirmDialog from './ConfirmDialog';
 import Issues from './Issues';
 
-function HostsSection({ draft, onChange }) {
+// Host id picker: dropdown of discovered hosts + localhost + a Custom option
+// that switches to free text (machine names vary, so custom entry is needed).
+function HostKeyField({ value, knownHosts, onChange, ariaLabel }) {
+  const known = ['localhost', ...knownHosts];
+  const [custom, setCustom] = React.useState(
+    Boolean(value) && !known.includes(value));
+  if (custom) {
+    return (
+      <div className="launcher-list-row">
+        <input type="text" className="launcher-input mono" value={value}
+          aria-label={ariaLabel} placeholder="host id" autoFocus
+          onChange={(e) => onChange(e.target.value)} />
+        <button type="button" className="launcher-icon-btn" title="Back to host list"
+          onClick={() => { setCustom(false); onChange(''); }}>↩</button>
+      </div>
+    );
+  }
+  return (
+    <select className="launcher-input" value={value} aria-label={ariaLabel}
+      onChange={(e) => {
+        if (e.target.value === '__custom__') { setCustom(true); onChange(''); }
+        else onChange(e.target.value);
+      }}>
+      <option value="">select host…</option>
+      <option value="localhost">localhost (any machine)</option>
+      {knownHosts.map((h) => <option key={h} value={h}>{h}</option>)}
+      <option value="__custom__">Custom…</option>
+    </select>
+  );
+}
+
+function HostsSection({ draft, onChange, liveHosts, localHost }) {
   const hosts = draft.hosts || [];
   const setHost = (i, patch) => onChange((d) => {
     d.hosts[i] = { ...d.hosts[i], ...patch };
@@ -14,7 +46,10 @@ function HostsSection({ draft, onChange }) {
     <section className="launcher-config-section">
       <div className="launcher-config-section-head">
         <h3>Hosts</h3>
-        <span className="launcher-hint">Machine roles; each machine matches its data/launcher/host_id.</span>
+        <span className="launcher-hint">
+          Machine roles; a module runs where its host matches that machine's host_id
+          {localHost ? <> (this machine: <code>{localHost}</code>)</> : null}.
+        </span>
         <button type="button" className="launcher-secondary small"
           onClick={() => onChange((d) => { d.hosts.push(emptyHost()); })}>
           + Add host
@@ -23,8 +58,8 @@ function HostsSection({ draft, onChange }) {
       {hosts.length === 0 && <div className="launcher-empty">No hosts declared.</div>}
       {hosts.map((host, i) => (
         <div className="launcher-host-row" key={i}>
-          <input type="text" className="launcher-input mono" value={host.key} placeholder="host id"
-            aria-label={`Host ${i + 1} id`} onChange={(e) => setHost(i, { key: e.target.value })} />
+          <HostKeyField value={host.key} knownHosts={liveHosts} ariaLabel={`Host ${i + 1} id`}
+            onChange={(v) => setHost(i, { key: v, match: v })} />
           <input type="text" className="launcher-input mono" value={host.match} placeholder="match"
             aria-label={`Host ${i + 1} match`}
             title="Reserved matcher field; keep it equal to the host id for now"
@@ -145,6 +180,8 @@ export default function ConfigEditor({ snap, store }) {
   const isDeployment = snap.target === 'deployment';
   const configName = isDeployment ? null : snap.target.replace(/^config:/, '');
   const isActive = Boolean(snap.list && snap.list.active === snap.target);
+  const liveHosts = (runtime.snapshot().hosts || []).map((h) => h.name);
+  const localHost = runtime.snapshot().localHost || '';
   const moduleIssues = (index) => (issues || []).filter((i) =>
     (i.path || '').startsWith(`modules[${index}]`));
 
@@ -259,7 +296,8 @@ export default function ConfigEditor({ snap, store }) {
 
       <Issues issues={issues} onLocate={locate} />
 
-      <HostsSection draft={draft} onChange={store.update.bind(store)} />
+      <HostsSection draft={draft} onChange={store.update.bind(store)}
+        liveHosts={liveHosts} localHost={localHost} />
 
       <section className="launcher-config-section">
         <div className="launcher-config-section-head">
