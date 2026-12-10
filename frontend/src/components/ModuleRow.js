@@ -14,7 +14,10 @@ const LABELS = {
 // settled state; backend-reported STARTING is treated the same way.
 export function moduleView(module, pending) {
   const intent = pending && pending.intent;
-  const running = module.state === 'RUNNING' || module.state === 'READY';
+  // DEGRADED means the process is still alive (probe silent / no data), so the
+  // switch is ON and clicking it stops the module — same as RUNNING/READY.
+  const running = module.state === 'RUNNING' || module.state === 'READY'
+    || module.state === 'DEGRADED';
   const starting = intent === 'start' || intent === 'restart' || module.state === 'STARTING';
   const stopping = intent === 'stop';
   const busy = starting || stopping;
