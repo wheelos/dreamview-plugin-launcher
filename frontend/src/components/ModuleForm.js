@@ -231,7 +231,7 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
                   }
                 }}
               >
-                <option value="">This machine (local)</option>
+                <option value="">(not set — empty host)</option>
                 <option value="localhost">localhost (any machine)</option>
                 {hostSuggestions.map((key) => <option key={key} value={key}>{key}</option>)}
                 <option value="__custom__">Custom…</option>
@@ -251,8 +251,9 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
               </div>
             )}
             <span className="launcher-hint">
-              Discovered hosts + hosts declared in this conf; pick Custom to type a new id.
-              Empty runs locally.
+              Discovered hosts + hosts declared in this conf; Custom to type a new id.
+              Not set / localhost = runs on every machine that loads this conf; a concrete
+              name pins the module to that machine.
             </span>
           </label>
           <label className="launcher-field">
