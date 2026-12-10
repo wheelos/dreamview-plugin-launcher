@@ -45,6 +45,8 @@ export function locateIssue(issue) {
   if (m) return { kind: 'module', index: Number(m[1]), field: m[2] || 'name' };
   m = path.match(/^hosts\[(\d+)\]/);
   if (m) return { kind: 'host', index: Number(m[1]) };
+  if (path === 'modules' || path.startsWith('modules.')) return { kind: 'modules' };
+  if (path === 'hosts' || path.startsWith('hosts.')) return { kind: 'hosts' };
   return { kind: 'conf' };
 }
 

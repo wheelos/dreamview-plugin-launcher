@@ -26,7 +26,7 @@ export default function Issues({ issues, onLocate, compact }) {
               <span className="launcher-issue-msg">{issue.message}</span>
               {issue.path && <code className="launcher-issue-path">{issue.path}</code>}
             </div>
-            {onLocate && (
+            {onLocate && issue.path && (
               <button type="button" className="launcher-link" onClick={() => onLocate(issue)}>
                 Locate
               </button>

@@ -163,6 +163,12 @@ export default function ConfigEditor({ snap, store }) {
     } else if (target.kind === 'host') {
       const el = document.querySelector(`[aria-label="Host ${target.index + 1} id"]`);
       if (el) el.focus();
+    } else if (target.kind === 'modules') {
+      // e.g. "no modules" warning: take the user straight to adding one.
+      setEditing({ index: null, module: null });
+    } else if (target.kind === 'hosts') {
+      const el = document.querySelector('[aria-label="Host 1 id"]');
+      if (el) el.focus();
     }
   };
 
