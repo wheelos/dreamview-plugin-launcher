@@ -3,8 +3,8 @@
   "pluginApiVersion": "1.0",
   "id": "wheelos.launcher",
   "name": "Launcher",
-  "version": "0.9.1",
-  "description": "Start, stop, restart and monitor modules across hosts; edit the launch conf (hosts, modules, every field) with validation",
+  "version": "0.10.0",
+  "description": "Start, stop, restart and monitor modules across hosts; edit the launch conf (hosts, modules, every field — including per-module environment overrides and working directory) with validation",
   "frontend": {
     "loader": "module-federation",
     "remoteEntry": "frontend/dist/remoteEntry.js",

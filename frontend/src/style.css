@@ -382,6 +382,24 @@ select.launcher-input { appearance: auto; }
 .launcher-form-section { border: 1px solid var(--ln-line); border-radius: 10px; padding: 12px; }
 .launcher-form-section-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 650; margin-bottom: 6px; }
 
+/* ---- environment editor + supervisor env viewer ---- */
+.launcher-env-head-actions { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.launcher-check { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; cursor: pointer; color: var(--ln-text2); }
+.launcher-check input { accent-color: var(--ln-accent); cursor: pointer; }
+.launcher-list-row .launcher-env-key { flex: 0 0 34%; }
+.launcher-env-viewer { display: flex; flex-direction: column; gap: 8px; }
+.launcher-env-viewer-list {
+  border: 1px solid var(--ln-line); border-radius: 8px; background: var(--bg-input, var(--ln-bg));
+  max-height: 420px; min-height: 200px; overflow-y: auto; padding: 4px;
+}
+.launcher-env-viewer-row {
+  display: flex; gap: 10px; padding: 4px 8px; font-size: 11px; line-height: 1.5;
+  border-bottom: 1px solid var(--ln-line);
+}
+.launcher-env-viewer-row:last-child { border-bottom: none; }
+.launcher-env-viewer-key { flex: 0 0 34%; font-weight: 600; word-break: break-all; }
+.launcher-env-viewer-value { flex: 1; min-width: 0; color: var(--ln-text2); word-break: break-all; white-space: pre-wrap; }
+
 /* ---- modal ---- */
 .launcher-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; }
 .launcher-overlay-backdrop { position: absolute; inset: 0; background: rgba(8, 12, 18, 0.55); }

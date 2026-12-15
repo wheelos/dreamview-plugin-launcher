@@ -285,6 +285,23 @@ class Service:
                 value = self.get_snapshot()
             elif method == "fs.browse":
                 value = self.browse(payload)
+            elif method == "supervise.env":
+                # 'localhost' is a conf placement tag (any machine), not a
+                # supervisor identity; the env view targets the conf host.
+                host = payload.get("host") or ""
+                if not host or host == "localhost":
+                    host = self.conf_host
+                if not host:
+                    raise ValueError("no host configured for conf management")
+                outcome = self.control(host, "supervise.env")
+                if not outcome["ok"]:
+                    error = RuntimeError(outcome["message"] or
+                                         "supervise.env failed on %s" % host)
+                    error.code = outcome["code"] or "INTERNAL"
+                    raise error
+                value = outcome["result"]
+                if isinstance(value, dict):
+                    value.setdefault("host", host)
             elif method in MODULE_ACTIONS:
                 name = payload.get("name", "")
                 host = payload.get("host") or self.find_host(name)

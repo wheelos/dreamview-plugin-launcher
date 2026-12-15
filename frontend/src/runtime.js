@@ -180,6 +180,14 @@ class LauncherRuntime {
       { timeoutMs: 15000 });
   }
 
+  // Current environment of a host's cyber_launch supervise process (what a
+  // module inherits). Empty host selects the conf-management host.
+  async superviseEnv(host) {
+    if (!this.host) throw new Error('backend offline');
+    return this.host.rpc.call('supervise.env', { host: host || '' },
+      { timeoutMs: 15000 });
+  }
+
   // Conf management is forwarded to a host's supervisor; `host` selects the
   // machine whose files are edited (each machine keeps its own launch conf).
   async confCall(method, payload, options) {

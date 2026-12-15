@@ -1,10 +1,12 @@
 import React from 'react';
 import Modal from './Modal';
 import FilePicker from './FilePicker';
+import EnvViewer from './EnvViewer';
 import runtime from '../runtime';
 import { emptyModule } from '../conf';
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function ListEditor({ label, hint, values, onChange, placeholder, onBrowse }) {
   const list = values && values.length ? values : [''];
@@ -82,6 +84,9 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
       ...base,
       dag_files: base.dag_files && base.dag_files.length ? base.dag_files : [''],
       channel_remap: base.channel_remap || [],
+      inherit_env: base.inherit_env !== false,
+      envRows: Object.entries(base.env || {}).map(([key, value]) => ({ key, value: String(value) })),
+      working_dir: base.working_dir || '/apollo',
       health: { enabled: false, channel: '', min_frequency: 0, timeout_sec: 30, ...(base.health || {}) },
       restart: { enabled: false, delay_sec: 2, max_restarts: 3, window_sec: 60, ...(base.restart || {}) },
       min_frequency: String((base.health && base.health.min_frequency) || 0),
@@ -93,6 +98,7 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
   });
   const [errors, setErrors] = React.useState({});
   const [picker, setPicker] = React.useState(null);
+  const [envViewer, setEnvViewer] = React.useState(false);
   const [customHost, setCustomHost] = React.useState(() => {
     const live = (runtime.snapshot().hosts || []).map((h) => h.name);
     const known = new Set([...(hostKeys || []), ...live, 'localhost']);
@@ -119,6 +125,17 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
   };
   const setHealth = (patch) => setForm((prev) => ({ ...prev, health: { ...prev.health, ...patch } }));
   const setRestart = (patch) => setForm((prev) => ({ ...prev, restart: { ...prev.restart, ...patch } }));
+  const setEnvRow = (i, patch) => setForm((prev) => {
+    const rows = prev.envRows.slice();
+    rows[i] = { ...rows[i], ...patch };
+    return { ...prev, envRows: rows };
+  });
+  const addEnvRow = () => setForm((prev) => ({
+    ...prev, envRows: prev.envRows.concat([{ key: '', value: '' }]),
+  }));
+  const removeEnvRow = (i) => setForm((prev) => ({
+    ...prev, envRows: prev.envRows.filter((_, k) => k !== i),
+  }));
 
   const serverError = (field) => {
     const hit = (serverIssues || []).find((i) =>
@@ -148,6 +165,19 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
       if (!(Number(form.window_sec) > 0)) next.window_sec = 'Must be greater than 0.';
       if (!(Number(form.delay_sec) >= 0)) next.delay_sec = 'Cannot be negative.';
     }
+    const seenEnv = new Set();
+    form.envRows.forEach(({ key, value }) => {
+      const k = key.trim();
+      if (!k) {
+        if (value.trim()) next.env = 'Enter a name for every environment variable.';
+        return;
+      }
+      if (!ENV_NAME_RE.test(k)) next.env = "Variable names use letters, digits and '_', starting with a letter or underscore.";
+      else if (seenEnv.has(k)) next.env = `Variable "${k}" is defined more than once.`;
+      seenEnv.add(k);
+    });
+    const wd = form.working_dir.trim();
+    if (wd && !wd.startsWith('/')) next.working_dir = 'Use an absolute container path (/apollo/...).';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -164,6 +194,13 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
       host: form.host,
       autostart: !!form.autostart,
       enabled: form.enabled !== false,
+      inherit_env: !!form.inherit_env,
+      env: form.envRows.reduce((acc, row) => {
+        const k = row.key.trim();
+        if (k) acc[k] = row.value;
+        return acc;
+      }, {}),
+      working_dir: form.working_dir.trim(),
       health: {
         enabled: !!form.health.enabled,
         channel: form.health.channel.trim(),
@@ -339,6 +376,93 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
 
         <div className="launcher-form-section">
           <div className="launcher-form-section-head">
+            <span>Environment variables</span>
+            <span className="launcher-env-head-actions">
+              <label className="launcher-check">
+                <input
+                  type="checkbox"
+                  checked={form.inherit_env}
+                  onChange={(e) => set({ inherit_env: e.target.checked })}
+                />
+                Inherit supervisor environment
+              </label>
+              <button
+                type="button"
+                className="launcher-secondary small"
+                title="View the supervisor's current environment"
+                onClick={() => setEnvViewer(true)}
+              >
+                View
+              </button>
+            </span>
+          </div>
+          <p className="launcher-hint">
+            Overrides apply on top of the inherited environment; with inheritance off they
+            become the module's entire environment. Values are literal (no shell expansion).
+          </p>
+          {form.envRows.map((row, i) => (
+            <div className="launcher-list-row" key={i}>
+              <input
+                type="text"
+                className="launcher-input mono launcher-env-key"
+                value={row.key}
+                placeholder="VARIABLE_NAME"
+                aria-label={`Environment variable ${i + 1} name`}
+                onChange={(e) => setEnvRow(i, { key: e.target.value })}
+              />
+              <input
+                type="text"
+                className="launcher-input mono"
+                value={row.value}
+                placeholder="value"
+                aria-label={`Environment variable ${i + 1} value`}
+                onChange={(e) => setEnvRow(i, { value: e.target.value })}
+              />
+              <button
+                type="button"
+                className="launcher-icon-btn"
+                aria-label={`Remove environment variable ${i + 1}`}
+                onClick={() => removeEnvRow(i)}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          <button type="button" className="launcher-link" onClick={addEnvRow}>+ Add variable</button>
+          {(errors.env || serverError('env')) && (
+            <span className="launcher-field-error">{errors.env || serverError('env')}</span>
+          )}
+        </div>
+
+        <div className="launcher-field">
+          <span className="launcher-label">Working directory</span>
+          <div className="launcher-list-row">
+            <input
+              type="text"
+              className={`launcher-input mono ${errors.working_dir || serverError('working_dir') ? 'invalid' : ''}`}
+              value={form.working_dir}
+              placeholder="/apollo"
+              onChange={(e) => set({ working_dir: e.target.value })}
+            />
+            <button
+              type="button"
+              className="launcher-icon-btn"
+              title="Browse directories"
+              aria-label="Browse working directory"
+              onClick={() => setPicker({ kind: 'workdir' })}
+            >
+              📂
+            </button>
+          </div>
+          {(errors.working_dir || serverError('working_dir')) ? (
+            <span className="launcher-field-error">{errors.working_dir || serverError('working_dir')}</span>
+          ) : (
+            <span className="launcher-hint">The module process starts in this directory; default /apollo.</span>
+          )}
+        </div>
+
+        <div className="launcher-form-section">
+          <div className="launcher-form-section-head">
             <span>Readiness probe</span>
             <button
               type="button"
@@ -417,6 +541,19 @@ export default function ModuleForm({ module, hostKeys, existingNames, onSave, on
         onConfirm={pickCommand}
         onCancel={() => setPicker(null)}
       />
+    )}
+    {picker && picker.kind === 'workdir' && (
+      <FilePicker
+        title="Select working directory"
+        selectDir
+        startPath="/apollo"
+        initialPath={form.working_dir || '/apollo'}
+        onConfirm={(path) => { set({ working_dir: path }); setPicker(null); }}
+        onCancel={() => setPicker(null)}
+      />
+    )}
+    {envViewer && (
+      <EnvViewer host={form.host || ''} onClose={() => setEnvViewer(false)} />
     )}
     </React.Fragment>
   );

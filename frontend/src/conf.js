@@ -7,8 +7,21 @@ export function cloneConf(conf) {
   return JSON.parse(JSON.stringify(conf || { hosts: [], modules: [] }));
 }
 
+// Key-order-insensitive comparison: proto maps (e.g. a module's env) come
+// back from the supervisor in text-format order, which may differ from the
+// UI's row order while the content is identical.
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') {
+    const out = {};
+    Object.keys(value).sort().forEach((k) => { out[k] = canonical(value[k]); });
+    return out;
+  }
+  return value;
+}
+
 export function confEquals(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
 
 export function emptyModule(hostKeys) {
@@ -22,6 +35,9 @@ export function emptyModule(hostKeys) {
     host: (hostKeys && hostKeys[0]) || '',
     autostart: true,
     enabled: true,
+    inherit_env: true,
+    env: {},
+    working_dir: '/apollo',
     health: { enabled: false, channel: '', min_frequency: 0, timeout_sec: 30 },
     restart: { enabled: false, delay_sec: 2, max_restarts: 3, window_sec: 60 },
   };
